@@ -193,6 +193,18 @@ details li{margin:4px 0}
 .all.pct{background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 38%,var(--card)) var(--p),var(--line) var(--p));color:var(--ink);transition:background .3s}
 .all.pct:disabled{opacity:1;cursor:default}
 .all.pct.go100{background:var(--orange);color:#fff}
+.hl{font:800 18px "Barlow Condensed",sans-serif;display:block}
+.hab{display:grid;gap:16px}
+.water{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cup{width:34px;height:44px;min-width:0;min-height:0;padding:0;border-radius:6px 6px 12px 12px;border:2px solid var(--blue);background:transparent}
+.cup.on{background:linear-gradient(to top,var(--blue) 78%,transparent 78%)}
+.wl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:6px;font-size:14px}
+.sc5{display:flex;gap:4px}
+.sc5 button{flex:1;min-width:0;min-height:40px;border-radius:10px;background:var(--line);color:var(--ink);font-weight:600;font-size:15px}
+.sc5 button[aria-pressed=true]{background:var(--blue);color:#fff}
+.gbar{height:14px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}
+.gbar i{display:block;height:100%;background:var(--orange);transition:width .4s}
+.atn{width:72px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .hide{display:none!important}
 .pop{animation:pop .3s}
 @keyframes pop{50%{transform:scale(1.08)}}
@@ -264,6 +276,20 @@ details li{margin:4px 0}
 <div class="sub" id="photoMsg">Cada rodada só conta depois da comprovação.</div>
 </div>
 </section>
+<section class="card" id="habCard">
+<h3>Hábitos do dia <small id="habSub"></small></h3>
+<div class="hab">
+<div><span class="hl">Água</span><div class="sub" id="aguaTxt"></div><div class="water" id="water"></div></div>
+<div><span class="hl">Check-in de bem-estar</span><div class="sub">Como você está hoje? 1 = muito ruim, 5 = ótimo.</div><div class="wl" id="well"></div><div class="sub" id="wellTxt" style="margin-top:6px"></div></div>
+<div class="sub" id="habWeek"></div>
+</div>
+</section>
+<section class="card hide" id="domCard">
+<h3>Domingo de recuperação <small>até +2 pontos</small></h3>
+<div id="domList"></div>
+<div class="iv hide" id="mobBox" aria-live="polite"><div class="ivph" id="mobPh"></div><div class="ivt" id="mobT"></div><div class="ivr" id="mobR"></div><div class="ivb"><button id="mobGo">Começar</button><button id="mobX" class="ghost">Fechar</button></div></div>
+<div class="sub" id="domMsg" style="margin-top:8px"></div>
+</section>
 <section class="card" id="helpCard">
 <h3>Precisa de ajuda?</h3>
 <div class="sub" style="margin:-6px 0 10px">Fale com a comissão pelo WhatsApp. Escolha o assunto: a mensagem já sai com seu nome e o treino do dia.</div>
@@ -281,6 +307,18 @@ details li{margin:4px 0}
 <div class="ivb"><button id="ivGo">Começar</button><button id="ivX" class="ghost">Fechar</button></div>
 </div>
 <div class="sub" id="bonusMsg" style="margin-top:8px">Mande o print do app de corrida ou do relógio. Sem app, vale foto do cronômetro no fim, com o local ao fundo.</div>
+</section>
+<section class="card hide" id="goalCard">
+<h3>Meta do time <small id="goalSub"></small></h3>
+<div class="sub" id="goalTxt"></div>
+<div class="gbar"><i id="goalBar" style="width:0%"></i></div>
+<div class="sub" id="goalNum" style="margin-top:6px"></div>
+</section>
+<section class="card hide" id="atCard">
+<h3>Autoteste <small id="atSub"></small></h3>
+<div class="sub" id="atTxt"></div>
+<div id="atList"></div>
+<div class="sub" id="atMsg" style="margin-top:8px"></div>
 </section>
 <section class="card chef hide" id="chefCard">
 <div class="chefk">Chefão</div>
@@ -346,6 +384,15 @@ details li{margin:4px 0}
 <li>Fazer o teste vale +5 pontos.</li>
 <li>Bater o seu último tempo vale mais +5 pontos.</li>
 <li>O card do Chefão aparece nas duas últimas semanas do desafio.</li>
+</ul></details>
+<details><summary>Hábitos e domingo de recuperação</summary><ul>
+<li>Água: meta de 8 copos (250 ml) por dia. Bateu a meta em 6 dias da semana: +1 ponto.</li>
+<li>Check-in de bem-estar: responda sono, corpo, energia, humor e se dormiu 8 h. Respondeu em 5 dias da semana: +1 ponto.</li>
+<li>Domingo de recuperação: mobilidade guiada de 8 min no app (+1) e recuperação ativa de 20 a 30 min com print ou foto (+1).</li>
+</ul></details>
+<details><summary>Meta do time e autoteste</summary><ul>
+<li>Meta do time: cada naipe tem uma meta de rodadas por período. Batida a meta, todo mundo do naipe que treinou no período ganha +2.</li>
+<li>Autoteste: flexões e agachamentos em 30 s, com vídeo. Na primeira semana e na última. Fazer vale +1 em cada momento, e cada teste em que você melhorar no fim vale +2.</li>
 </ul></details>
 <details><summary>Comprovação e fair play</summary><ul>
 <li>Comprovação: foto ou vídeo de até 30 s, enviado pelo app no dia do treino, logo depois de terminar a rodada. Se o vídeo for pesado, o próprio app compacta antes de enviar.</li>
@@ -483,7 +530,9 @@ const missDone=(t,k)=>(S.missoes||[]).some(m=>m.t===t&&monday(m.d)===monday(k));
 const toSec=s=>{const m=/^\s*(\d{1,2})[:.,](\d{2})\s*$/.exec(String(s||''));return m&&+m[2]<60?(+m[1])*60+(+m[2]):0};
 const fmtT=x=>x?Math.floor(x/60)+':'+pad(x%60):'';
 const chefPts=c=>{if(!c||!c.tempo)return 0;return 5+(c.ant&&c.tempo<c.ant?5:0)};
-function load(){try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&p.days)S=Object.assign({perfil:null},p)}}catch(e){}if(!Array.isArray(S.missoes))S.missoes=[]}
+const fresh=()=>({days:{},missoes:[],perfil:null,agua:{},well:{},dom:[],auto:{}});
+function fix(){if(!Array.isArray(S.missoes))S.missoes=[];if(!S.agua||typeof S.agua!=='object')S.agua={};if(!S.well||typeof S.well!=='object')S.well={};if(!Array.isArray(S.dom))S.dom=[];if(!S.auto||typeof S.auto!=='object')S.auto={}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&p.days)S=Object.assign({perfil:null},p)}}catch(e){}fix()}
 function day(k){const o=S.days[k]||(S.days[k]={r:0,v:[0,0,0,0],foto:false});if(!Array.isArray(o.v))o.v=[0,0,0,0];o.r=o.r|0;return o}
 function full(k,o){const w=workout(k);return !w.off&&w.items.every((it,i)=>(o.v[i]|0)>=it.max)}
 /* gravação: neste aparelho na hora e na planilha logo depois */
@@ -497,7 +546,7 @@ clearTimeout(saveT);saveT=setTimeout(flush,1200);
 async function flush(){
 if(!S.id)return;
 if(saving){saveAgain=true;return}saving=true;
-try{await api('apiSave',S.id,JSON.stringify({days:S.days,missoes:S.missoes}),summary());S.pend=false;$('saveNote').textContent='Tudo salvo.';refreshBoard()}
+try{await api('apiSave',S.id,JSON.stringify({days:S.days,missoes:S.missoes,agua:S.agua,well:S.well,dom:S.dom,auto:S.auto}),summary());S.pend=false;$('saveNote').textContent='Tudo salvo.';refreshBoard()}
 catch(e){S.pend=true;$('saveNote').textContent='Sem conexão agora: ficou guardado neste aparelho e vai ser enviado depois.'}
 try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 saving=false;if(saveAgain){saveAgain=false;flush()}
@@ -515,8 +564,20 @@ else if(k!==tk)cur=0;
 if(dw===6){let all=true;for(let i=0;i<6;i++)if(!valid(addD(k,-i),s))all=false;if(all){weeks++;pts+=3}}
 }
 const miss=(S.missoes||[]).filter(m=>inSeason(m.d,s)).length;pts+=2*miss;
-return{pts,days,weeks,best,st:streak(s),last,miss};
+const ex=extras(s);pts+=ex;
+return{pts,days,weeks,best,st:streak(s),last,miss,ex};
 }
+const AGUA_META=8;
+const MOB=[['Respiração deitado, mãos na barriga',60],['Gato e camelo',60],['Rotação torácica (30 s cada lado)',60],['Quadril 90/90 (30 s cada lado)',60],['Flexor do quadril em afundo baixo (30 s cada lado)',60],['Posterior de coxa deitado com toalha (30 s cada lado)',60],['Panturrilha na parede (30 s cada lado)',60],['Postura da criança',60]];
+const AT_WIN={teste:['2026-12-02','2026-12-13'],ini:['2026-12-14','2026-12-20'],fim:['2027-02-08','2027-02-13']};
+const domDone=(t,k)=>(S.dom||[]).some(m=>m.t===t&&m.d===k);
+const atDone=m=>!!(m&&m.flexv&&m.agachv&&m.flex>0&&m.agach>0);
+function weekHab(w,s){let ag=0,wl=0;const tk=today();for(let i=0;i<7;i++){const k=addD(w,i);if(!inSeason(k,s)||k>tk)continue;if((S.agua[k]|0)>=AGUA_META)ag++;if(S.well[k]&&S.well[k].ok)wl++}return{ag,wl}}
+function extras(s){let p=0;const tk=today(),end=tk<s.end?tk:s.end;
+for(let w=monday(s.start);w<=end;w=addD(w,7)){const h=weekHab(w,s);if(h.ag>=6)p++;if(h.wl>=5)p++}
+p+=(S.dom||[]).filter(m=>inSeason(m.d,s)).length;
+const a=(S.auto||{})[s.id]||{};if(atDone(a.ini))p+=1;if(atDone(a.fim)){p+=1;if(atDone(a.ini)){if(a.fim.flex>a.ini.flex)p+=2;if(a.fim.agach>a.ini.agach)p+=2}}
+return p}
 function streak(s){
 let n=0,k=today();
 if(!valid(k,s))k=addD(k,-1);
@@ -545,7 +606,7 @@ if(w.off){
 $('ringN').textContent='–';$('arc').setAttribute('stroke-dashoffset',314.16);
 $('daySub').textContent='Domingo é livre: descanse e volte amanhã.';$('roundsN').textContent=o.r;$('phaseTag').textContent='Dia livre';
 $('banner').classList.remove('on');
-$('exList').innerHTML='<div class="off-day"><b>Dia livre</b><div class="sub">Domingo não pontua. Amanhã tem treino novo.</div></div>';
+$('exList').innerHTML='<div class="off-day"><b>Dia livre</b><div class="sub">Hoje é dia de recuperação: veja o card Domingo de recuperação, que vale até +2 pontos.</div></div>';
 $('proofCard').classList.add('hide');return;
 }
 $('proofCard').classList.remove('hide');
@@ -609,10 +670,10 @@ $('cal').innerHTML=h;
 function renderStats(){
 const s=season(today()),v=score(s);
 $('streak').textContent=v.st+(v.st===1?' dia seguido':' dias seguidos');
-const cp=s.id==='oficial'&&BOARD?chefPts(BOARD.me):0,tot=v.pts+cp;
+const cp=s.id==='oficial'&&BOARD?chefPts(BOARD.me):0,cl=BOARD&&BOARD.meColet?(s.id==='oficial'?BOARD.meColet.O|0:BOARD.meColet.T|0):0,tot=v.pts+cp+cl;
 $('ptsChip').textContent=tot+(tot===1?' ponto':' pontos')+(s.id==='teste'?' (teste)':'');
 $('statsTitle').textContent=s.id==='teste'?'Seus números no teste':'Seus números';
-const items=[[tot,'pontos no total'],[v.days,'dias pontuados'],[v.miss,'missões bônus'],[v.weeks,'semanas fechadas'],[v.best,'melhor sequência'],[cp,'pontos do Chefão']];
+const items=[[tot,'pontos no total'],[v.days,'dias pontuados'],[v.miss,'missões bônus'],[v.ex,'hábitos, domingo e autoteste'],[v.best,'melhor sequência'],[cp+cl,'Chefão e meta do time']];
 $('stats').innerHTML=items.map(([n,l])=>`<div class="st"><b>${n.toLocaleString('pt-BR')}</b><span>${l}</span></div>`).join('');
 }
 function renderGate(){
@@ -623,7 +684,7 @@ if(ok){$('hello').textContent='Bora, '+p.apelido+'! '+(p.naipe==='F'?'Juvenil fe
 $('testBanner').classList.toggle('hide',season(today()).id!=='teste');
 if(ok&&S.code){$('myCode').textContent=S.code}
 }
-function render(){renderGate();if(!(S.perfil&&S.perfil.naipe))return;renderToday();renderBonus();renderChef();renderCal();renderStats();renderTabs();updateWa()}
+function render(){renderGate();if(!(S.perfil&&S.perfil.naipe))return;renderToday();renderHab();renderDom();renderBonus();renderGoal();renderAt();renderChef();renderCal();renderStats();renderTabs();updateWa()}
 function bump(){const r=$('ring');r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop')}
 function change(fn){const k=today(),o=day(k);if(o.ok)return;const before=full(k,o);fn(o);if(!before&&full(k,o))bump();save();render()}
 /* cronômetro: para no fim de cada lado na prancha lateral */
@@ -667,6 +728,11 @@ else if(b.id==='send'){sendMedia()}
 else if(b.id==='ivOpen'){if(!iv){iv={n:bph(today()).b,off:0,run:false,last:''};$('ivBox').classList.remove('hide')}ivDraw()}
 else if(b.id==='ivGo'){ivToggle()}
 else if(b.id==='ivX'){ivClose()}
+else if(b.dataset.cup!==undefined){const k=today(),i=+b.dataset.cup,c=S.agua[k]|0;S.agua[k]=(i+1===c)?i:i+1;save();sendWell();renderHab();renderStats()}
+else if(b.dataset.wq){const k=today(),wv=S.well[k]||(S.well[k]={}),q=b.dataset.wq;wv[q]=q==='dormiu8'?b.dataset.wv==='1':+b.dataset.wv;wv.ok=['sono','dor','energia','humor'].every(x=>wv[x]>=1)&&typeof wv.dormiu8==='boolean';save();sendWell();renderHab();renderStats()}
+else if(b.id==='mobOpen'){if(!mob){mob={off:0,run:false};$('mobBox').classList.remove('hide')}mobDraw()}
+else if(b.id==='mobGo'){if(!mob)return;if(mobState().end){mobClose();return}if(mob.run){mob.off+=(Date.now()-mob.t0)/1000;mob.run=false;clearInterval(mob.h)}else{beep(true);mob.t0=Date.now();mob.run=true;mob.h=setInterval(mobDraw,250)}mobDraw()}
+else if(b.id==='mobX'){mobClose()}
 else if(b.id==='helpCopy'){const t=$('helpTxt');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)b.textContent='Copiado!';else{try{navigator.clipboard.writeText(t.value).then(()=>{b.textContent='Copiado!'},()=>{b.textContent='Selecione e copie o texto'})}catch(e){b.textContent='Selecione e copie o texto'}}}
 else if(b.id==='recGo'){recover()}
 else if(b.id==='recOpen'){$('recBox').classList.toggle('hide');$('iCode').focus()}
@@ -695,7 +761,7 @@ $('recErr').textContent='Procurando…';
 try{
 const r=await api('apiRecover',c);
 if(!r){$('recErr').textContent='Código não encontrado. Confira e tente de novo.';return}
-S={days:{},missoes:[],perfil:null};merge(r);S.id=r.id;S.code=r.code;S.perfil=r.perfil;$('recErr').textContent='';save();render();refreshBoard();
+S=fresh();merge(r);S.id=r.id;S.code=r.code;S.perfil=r.perfil;$('recErr').textContent='';save();render();refreshBoard();
 }catch(e){$('recErr').textContent='Não consegui buscar agora. Confira a internet.'}
 }
 /* comprovação: foto ou vídeo */
@@ -785,6 +851,83 @@ S.missoes.push({t,d:k});save();
 $('bonusMsg').innerHTML='<span class="ok">Missão registrada! +2 pontos.</span>';render();
 }catch(e){$('bonusMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
 }
+/* hábitos do dia: água e check-in */
+let wellT=null;
+function sendWell(){if(!S.id)return;clearTimeout(wellT);wellT=setTimeout(()=>{const k=today(),w=S.well[k]||{};api('apiWell',S.id,{dia:k,sono:w.sono,dor:w.dor,energia:w.energia,humor:w.humor,dormiu8:w.dormiu8,agua:S.agua[k]|0}).catch(()=>{})},2000)}
+function renderHab(){
+const k=today(),c=S.agua[k]|0,s=season(k);
+$('habSub').textContent=fmtDay(k);
+$('aguaTxt').textContent=c+' de '+AGUA_META+' copos (250 ml)'+(c>=AGUA_META?' · meta do dia batida!':'. Toque num copo a cada um que beber.');
+$('water').innerHTML=Array.from({length:AGUA_META},(_,i)=>`<button class="cup${i<c?' on':''}" data-cup="${i}" aria-label="Copo ${i+1}"></button>`).join('');
+const w=S.well[k]||{};const Q=[['sono','Sono'],['dor','Corpo (5 = sem dor)'],['energia','Energia'],['humor','Humor']];
+$('well').innerHTML=Q.map(([q,l])=>`<span>${l}</span><div class="sc5">${[1,2,3,4,5].map(n=>`<button data-wq="${q}" data-wv="${n}" aria-pressed="${w[q]===n}">${n}</button>`).join('')}</div>`).join('')+`<span>Dormiu 8 h ou mais?</span><div class="sc5"><button data-wq="dormiu8" data-wv="1" aria-pressed="${w.dormiu8===true}">Sim</button><button data-wq="dormiu8" data-wv="0" aria-pressed="${w.dormiu8===false}">Não</button></div>`;
+$('wellTxt').innerHTML=w.ok?'<span class="ok">Check-in de hoje feito.</span>':'Responda os 5 itens para o check-in contar.';
+const h=weekHab(monday(k),s);
+$('habWeek').textContent='Nesta semana: água em '+Math.min(h.ag,7)+' de 6 dias e check-in em '+Math.min(h.wl,7)+' de 5 dias para ganhar +1 em cada.';
+}
+/* domingo de recuperação */
+let mob=null;const MOBT=MOB.reduce((a,x)=>a+x[1],0);
+function renderDom(){
+const k=today(),sun=parse(k).getDay()===0;$('domCard').classList.toggle('hide',!sun);if(!sun)return;
+const it=[['A','Mobilidade guiada','8 min com cronômetro: 8 posições de 1 min. Conta sozinho quando o cronômetro termina.'],['B','Recuperação ativa','20 a 30 min de caminhada, bike ou natação bem leve. Envie o print ou uma foto.']];
+$('domList').innerHTML=it.map(([t,n,d])=>{const done=domDone(t,k);return `<div class="mis${done?' done':''}"><div><b>${n}</b><div class="sub">${d}</div><div class="mst">${done?'<span class="ok">Feito hoje · +1 ponto</span>':'Vale +1 ponto'}</div></div><div class="mbt">${done?'':(t==='A'?'<button class="ghost" id="mobOpen">Começar</button>':'<label class="btn send sm">Enviar print<input type="file" accept="image/*" data-dom="B"></label>')}</div></div>`}).join('');
+}
+function mobState(){const e=Math.min(MOBT,mob.off+(mob.run?(Date.now()-mob.t0)/1000:0));let acc=0,i=0;while(i<MOB.length-1&&e>=acc+MOB[i][1]){acc+=MOB[i][1];i++}return{e,i,left:Math.max(0,Math.ceil(acc+MOB[i][1]-e)),end:e>=MOBT}}
+function mobDraw(){
+if(!mob)return;const s=mobState();
+if(mob.last!==undefined&&mob.last!==s.i&&!s.end)beep(true);mob.last=s.i;
+if(s.end&&mob.run){mob.run=false;clearInterval(mob.h);beep(true);const k=today();if(!domDone('A',k)&&parse(k).getDay()===0){S.dom.push({t:'A',d:k});save();$('domMsg').innerHTML='<span class="ok">Mobilidade feita! +1 ponto.</span>';renderDom();renderStats()}}
+$('mobBox').className='iv '+(s.end?'fim':'leve');
+$('mobPh').textContent=s.end?'Mobilidade concluída!':MOB[s.i][0];
+$('mobT').textContent=s.end?'✓':s.left;
+$('mobR').textContent=s.end?'Boa recuperação.':'Posição '+(s.i+1)+' de '+MOB.length;
+$('mobGo').textContent=s.end?'Fechar':mob.run?'Pausar':mob.off>0?'Continuar':'Começar';
+}
+function mobClose(){if(mob)clearInterval(mob.h);mob=null;$('mobBox').classList.add('hide')}
+async function sendDom(f){
+const k=today();if(parse(k).getDay()!==0||domDone('B',k))return;
+if(!S.id){$('domMsg').textContent='Faça o cadastro para enviar o print.';return}
+if(!f.type.startsWith('image/')){$('domMsg').textContent='Envie o print ou uma foto.';return}
+try{const blob=await shrink(f);$('domMsg').textContent='Enviando print…';
+await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||'image/jpeg',dia:k,temporada:season(k).id,tag:'Domingo · recuperação ativa'});
+S.dom.push({t:'B',d:k});save();$('domMsg').innerHTML='<span class="ok">Recuperação ativa registrada! +1 ponto.</span>';render();
+}catch(e){$('domMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
+}
+/* meta do time */
+function renderGoal(){
+const g=BOARD&&BOARD.goals&&S.perfil?BOARD.goals[S.perfil.naipe]:null;$('goalCard').classList.toggle('hide',!g||!g.meta);if(!g||!g.meta)return;
+const pct=Math.min(100,Math.round(g.total/g.meta*100)),nm=S.perfil.naipe==='F'?'o feminino':'o masculino';
+$('goalSub').textContent=g.label;
+$('goalTxt').textContent='Se '+nm+' somar '+g.meta+' rodadas até '+g.ate+', todo mundo do time que treinou nesse período ganha +2 pontos.';
+$('goalBar').style.width=pct+'%';
+$('goalNum').innerHTML=g.total>=g.meta?'<span class="ok">Meta batida! '+g.total+' rodadas. +2 para quem participou.</span>':g.total+' de '+g.meta+' rodadas ('+pct+'%)';
+}
+/* autoteste */
+function atMom(k){if(k>=AT_WIN.teste[0]&&k<=AT_WIN.teste[1])return['teste','ini'];if(k>=AT_WIN.ini[0]&&k<=AT_WIN.ini[1])return['oficial','ini'];if(k>=AT_WIN.fim[0]&&k<=AT_WIN.fim[1])return['oficial','fim'];return null}
+const ATT=[['flex','Flexões em 30 s'],['agach','Agachamentos em 30 s']];
+function renderAt(){
+const k=today(),m=atMom(k);$('atCard').classList.toggle('hide',!m);if(!m)return;
+const sid=m[0],mom=m[1],A=(S.auto[sid]=S.auto[sid]||{}),cur=A[mom]||{},ini=A.ini||{};
+$('atSub').textContent=mom==='ini'?'início do desafio':'fim do desafio';
+$('atTxt').textContent=mom==='ini'?'Faça cada teste uma vez, valendo: grave um vídeo de 30 s, conte as repetições e envie. Fazer os dois vale +1. No fim do desafio você repete e ganha +2 em cada teste em que melhorar.':'Repita os testes do início. Fazer os dois vale +1, e cada teste em que você melhorar vale +2.';
+$('atList').innerHTML=ATT.map(([t,n])=>{const v=cur[t]|0,ok=!!cur[t+'v'];return `<div class="mis${ok?' done':''}"><div><b>${n}</b>${mom==='fim'&&ini[t]?`<div class="sub">No início: ${ini[t]|0} repetições</div>`:''}<div class="mst">${ok?'<span class="ok">Registrado: '+v+' repetições</span>':'Grave 30 s, conte e anote o total'}</div></div><div class="mbt">${ok?'':`<input type="number" inputmode="numeric" min="1" max="99" class="atn" id="atn_${t}" placeholder="Reps" aria-label="Repetições em ${n}"><label class="btn send sm">Enviar vídeo<input type="file" accept="video/*" data-at="${t}"></label>`}</div></div>`}).join('');
+}
+async function sendAt(t,f){
+const k=today(),m=atMom(k);if(!m)return;const sid=m[0],mom=m[1];
+if(!S.id){$('atMsg').textContent='Faça o cadastro para enviar o vídeo.';return}
+const inp=$('atn_'+t),n=parseInt(inp&&inp.value,10);
+if(!(n>0&&n<100)){$('atMsg').textContent='Anote primeiro quantas repetições você fez.';return}
+if(!f.type.startsWith('video/')){$('atMsg').textContent='O autoteste precisa de vídeo de até 30 s.';return}
+try{const d=await videoDur(f);if(!(d<=31)){$('atMsg').textContent='O vídeo precisa ter até 30 s.';return}
+let vb=f;if(f.size>MAXV){$('atMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';vb=await squeeze(f,d);if(!vb||vb.size>MAXV){$('atMsg').textContent='Não consegui deixar o vídeo leve o bastante. Grave em qualidade menor.';return}}
+$('atMsg').textContent='Enviando vídeo…';
+const nm=ATT.find(x=>x[0]===t)[1];
+await api('apiUpload',S.id,{b64:await b64(vb),mime:vb.type||'video/mp4',dia:k,temporada:sid,tag:'Autoteste '+(mom==='ini'?'início':'fim')+' · '+nm+': '+n});
+S.auto[sid]=S.auto[sid]||{};const c=S.auto[sid][mom]=S.auto[sid][mom]||{};c[t]=n;c[t+'v']=true;save();
+$('atMsg').innerHTML='<span class="ok">'+nm+' registrado: '+n+' repetições.</span>';render();
+}catch(e){$('atMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
+}
+document.addEventListener('change',ev=>{const a=ev.target.closest('input[data-dom]');if(a){const f=a.files&&a.files[0];if(f)sendDom(f);return}const b=ev.target.closest('input[data-at]');if(b){const f=b.files&&b.files[0];if(f)sendAt(b.dataset.at,f)}});
 document.addEventListener('change',ev=>{const inp=ev.target.closest('input[data-bonus]');if(!inp)return;const f=inp.files&&inp.files[0];if(f)sendBonus(inp.dataset.bonus,f)});
 /* cronômetro 30/30 */
 let actx=null;
@@ -834,7 +977,7 @@ const s=season(today()),tk=today(),y=addD(tk,-1),y2=addD(tk,-2);
 $('rankSub').textContent=s.id==='teste'?'teste até 13/12':'por pontos';
 const list=BOARD.rows.map(o=>{
 const lv=String(o.ultimo||'');const alive=lv===tk||lv===y||(lv===y2&&parse(y).getDay()===0);
-return{me:!!o.me,temp:String(o.temporada||''),apelido:String(o.apelido||'Atleta'),nome:String(o.nome||''),naipe:String(o.naipe||''),pontos:(o.pontos|0)+(s.id==='oficial'?chefPts(o.chef):0),semanas:o.semanas|0,seq:alive?o.seq|0:0}})
+return{me:!!o.me,temp:String(o.temporada||''),apelido:String(o.apelido||'Atleta'),nome:String(o.nome||''),naipe:String(o.naipe||''),pontos:(o.pontos|0)+(s.id==='oficial'?chefPts(o.chef)+(o.coletO|0):(o.coletT|0)),semanas:o.semanas|0,seq:alive?o.seq|0:0}})
 .filter(p=>p.temp===s.id&&(tab==='G'||p.naipe===tab))
 .sort((a,b)=>b.pontos-a.pontos||b.seq-a.seq||b.semanas-a.semanas||a.apelido.localeCompare(b.apelido));
 if(!list.length){$('rank').innerHTML='<li><span></span><span class="sub">Ninguém neste ranking ainda. Complete uma rodada com comprovação e saia na frente!</span><span></span></li>';return}
@@ -845,7 +988,7 @@ $('rank').innerHTML=list.map((p,i)=>`<li class="${p.me?'me':''}"><span class="po
 let boardBusy=false;
 async function refreshBoard(){
 if(boardBusy)return;boardBusy=true;
-try{BOARD=await api('apiBoard',S.id||'');renderRank();renderChef();renderStats()}
+try{BOARD=await api('apiBoard',S.id||'');renderRank();renderChef();renderGoal();renderStats()}
 catch(e){if(!BOARD)$('rank').innerHTML='<li><span></span><span class="sub">Sem conexão para carregar o ranking agora.</span><span></span></li>'}
 boardBusy=false;
 }
@@ -853,7 +996,11 @@ function merge(r){
 if(!r)return;
 const rp=r.perfil;
 if(rp&&rp.nome&&rp.apelido)S.perfil={nome:String(rp.nome),apelido:String(rp.apelido),naipe:rp.naipe==='F'?'F':'M'};
-const remote=r.estado||{};
+const remote=r.estado||{};fix();
+if(remote.agua&&typeof remote.agua==='object')for(const k in remote.agua){const v=Math.min(20,remote.agua[k]|0);if(v>(S.agua[k]|0))S.agua[k]=v}
+if(remote.well&&typeof remote.well==='object')for(const k in remote.well){if(!S.well[k]&&remote.well[k]&&typeof remote.well[k]==='object')S.well[k]=remote.well[k]}
+if(Array.isArray(remote.dom))for(const m of remote.dom){if(m&&(m.t==='A'||m.t==='B')&&!domDone(m.t,String(m.d)))S.dom.push({t:m.t,d:String(m.d)})}
+if(remote.auto&&typeof remote.auto==='object')for(const sid in remote.auto){const R=remote.auto[sid];if(!R||typeof R!=='object')continue;S.auto[sid]=S.auto[sid]||{};for(const mom in R){S.auto[sid][mom]=Object.assign({},R[mom]||{},S.auto[sid][mom]||{})}}
 if(Array.isArray(remote.missoes))for(const m of remote.missoes){if(m&&(m.t==='A'||m.t==='B')&&/^\d{4}-\d{2}-\d{2}$/.test(String(m.d))&&!missDone(m.t,String(m.d)))S.missoes.push({t:m.t,d:String(m.d)})}
 for(const[k,o]of Object.entries(remote.days||{})){
 if(!o||!Array.isArray(o.v))continue;
@@ -867,7 +1014,7 @@ load();render();requestAnimationFrame(loop);
 (async()=>{
 if(S.id){
 $('saveNote').textContent='Sincronizando…';
-try{const r=await api('apiLoad',S.id);if(r){merge(r);S.code=r.code;render()}else{S={days:{},missoes:[],perfil:null};try{localStorage.removeItem(KEY)}catch(e){}render()}}
+try{const r=await api('apiLoad',S.id);if(r){merge(r);S.code=r.code;render()}else{S=fresh();try{localStorage.removeItem(KEY)}catch(e){}render()}}
 catch(e){$('saveNote').textContent='Sem conexão agora: suas marcações ficam neste aparelho.'}
 if(S.pend)flush();else $('saveNote').textContent='Tudo salvo.';
 }
