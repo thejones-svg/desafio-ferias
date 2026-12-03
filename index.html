@@ -758,7 +758,7 @@ const o=day(k);o.r++;o.ok=true;o.foto=true;save();bump();
 btn.classList.add('hide');media=null;showPrev(null);$('file').value='';
 render();
 $('photoMsg').innerHTML='<span class="ok">Rodada '+o.r+' fechada! +1 ponto.</span> Bora para a próxima?';
-}catch(e){$('photoMsg').textContent='Não consegui enviar. Confira a internet e tente de novo.'}
+}catch(e){$('photoMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
 btn.disabled=false;
 }
 /* bônus da semana */
@@ -783,7 +783,7 @@ $('bonusMsg').textContent='Enviando print da '+MISS[t].n.split(' · ')[0]+'…';
 await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||(kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,bonus:t});
 S.missoes.push({t,d:k});save();
 $('bonusMsg').innerHTML='<span class="ok">Missão registrada! +2 pontos.</span>';render();
-}catch(e){$('bonusMsg').textContent='Não consegui enviar. Confira a internet e tente de novo.'}
+}catch(e){$('bonusMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
 }
 document.addEventListener('change',ev=>{const inp=ev.target.closest('input[data-bonus]');if(!inp)return;const f=inp.files&&inp.files[0];if(f)sendBonus(inp.dataset.bonus,f)});
 /* cronômetro 30/30 */
