@@ -202,6 +202,11 @@ details li{margin:4px 0}
 .sc5{display:flex;gap:4px}
 .sc5 button{flex:1;min-width:0;min-height:40px;border-radius:10px;background:var(--line);color:var(--ink);font-weight:600;font-size:15px}
 .sc5 button[aria-pressed=true]{background:var(--blue);color:#fff}
+.wl .full{grid-column:1/-1}
+.sc11{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.sc11 button{min-height:40px;border-radius:10px;background:var(--line);color:var(--ink);font-weight:600;font-size:15px}
+.sc11 button[aria-pressed=true]{background:var(--blue);color:#fff}
+.wmin{width:100%;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .gbar{height:14px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}
 .gbar i{display:block;height:100%;background:var(--orange);transition:width .4s}
 .atn{width:72px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -388,6 +393,7 @@ details li{margin:4px 0}
 <details><summary>Hábitos e domingo de recuperação</summary><ul>
 <li>Água: meta de 8 copos (250 ml) por dia. Bateu a meta em 6 dias da semana: +1 ponto.</li>
 <li>Check-in de bem-estar: responda sono, corpo, energia, humor e se dormiu 8 h. Respondeu em 5 dias da semana: +1 ponto.</li>
+<li>Se treinou no dia, marque também o esforço da sessão (PSE, de 0 a 10) e quantos minutos ela durou. Essas duas respostas não mudam os pontos.</li>
 <li>Domingo de recuperação: mobilidade guiada de 8 min no app (+1) e rolo miofascial de 6 a 15 min, com foto ou vídeo de até 30 s (+1).</li>
 </ul></details>
 <details><summary>Meta do time e autoteste</summary><ul>
@@ -729,6 +735,7 @@ else if(b.id==='ivOpen'){if(!iv){iv={n:bph(today()).b,off:0,run:false,last:''};$
 else if(b.id==='ivGo'){ivToggle()}
 else if(b.id==='ivX'){ivClose()}
 else if(b.dataset.cup!==undefined){const k=today(),i=+b.dataset.cup,c=S.agua[k]|0;S.agua[k]=(i+1===c)?i:i+1;save();sendWell();renderHab();renderStats()}
+else if(b.dataset.pse!==undefined){const k=today(),wv=S.well[k]||(S.well[k]={}),n=+b.dataset.pse;if(wv.pse===n)delete wv.pse;else wv.pse=n;save();sendWell();renderHab()}
 else if(b.dataset.wq){const k=today(),wv=S.well[k]||(S.well[k]={}),q=b.dataset.wq;wv[q]=q==='dormiu8'?b.dataset.wv==='1':+b.dataset.wv;wv.ok=['sono','dor','energia','humor'].every(x=>wv[x]>=1)&&typeof wv.dormiu8==='boolean';save();sendWell();renderHab();renderStats()}
 else if(b.id==='mobOpen'){if(!mob){mob={off:0,run:false};$('mobBox').classList.remove('hide')}mobDraw()}
 else if(b.id==='mobGo'){if(!mob)return;if(mobState().end){mobClose();return}if(mob.run){mob.off+=(Date.now()-mob.t0)/1000;mob.run=false;clearInterval(mob.h)}else{beep(true);mob.t0=Date.now();mob.run=true;mob.h=setInterval(mobDraw,250)}mobDraw()}
@@ -853,14 +860,14 @@ $('bonusMsg').innerHTML='<span class="ok">Missão registrada! +2 pontos.</span>'
 }
 /* hábitos do dia: água e check-in */
 let wellT=null;
-function sendWell(){if(!S.id)return;clearTimeout(wellT);wellT=setTimeout(()=>{const k=today(),w=S.well[k]||{};api('apiWell',S.id,{dia:k,sono:w.sono,dor:w.dor,energia:w.energia,humor:w.humor,dormiu8:w.dormiu8,agua:S.agua[k]|0}).catch(()=>{})},2000)}
+function sendWell(){if(!S.id)return;clearTimeout(wellT);wellT=setTimeout(()=>{const k=today(),w=S.well[k]||{};api('apiWell',S.id,{dia:k,sono:w.sono,dor:w.dor,energia:w.energia,humor:w.humor,dormiu8:w.dormiu8,agua:S.agua[k]|0,pse:w.pse,min:w.min}).catch(()=>{})},2000)}
 function renderHab(){
 const k=today(),c=S.agua[k]|0,s=season(k);
 $('habSub').textContent=fmtDay(k);
 $('aguaTxt').textContent=c+' de '+AGUA_META+' copos (250 ml)'+(c>=AGUA_META?' · meta do dia batida!':'. Toque num copo a cada um que beber.');
 $('water').innerHTML=Array.from({length:AGUA_META},(_,i)=>`<button class="cup${i<c?' on':''}" data-cup="${i}" aria-label="Copo ${i+1}"></button>`).join('');
 const w=S.well[k]||{};const Q=[['sono','Sono'],['dor','Corpo (5 = sem dor)'],['energia','Energia'],['humor','Humor']];
-$('well').innerHTML=Q.map(([q,l])=>`<span>${l}</span><div class="sc5">${[1,2,3,4,5].map(n=>`<button data-wq="${q}" data-wv="${n}" aria-pressed="${w[q]===n}">${n}</button>`).join('')}</div>`).join('')+`<span>Dormiu 8 h ou mais?</span><div class="sc5"><button data-wq="dormiu8" data-wv="1" aria-pressed="${w.dormiu8===true}">Sim</button><button data-wq="dormiu8" data-wv="0" aria-pressed="${w.dormiu8===false}">Não</button></div>`;
+$('well').innerHTML=Q.map(([q,l])=>`<span>${l}</span><div class="sc5">${[1,2,3,4,5].map(n=>`<button data-wq="${q}" data-wv="${n}" aria-pressed="${w[q]===n}">${n}</button>`).join('')}</div>`).join('')+`<span>Dormiu 8 h ou mais?</span><div class="sc5"><button data-wq="dormiu8" data-wv="1" aria-pressed="${w.dormiu8===true}">Sim</button><button data-wq="dormiu8" data-wv="0" aria-pressed="${w.dormiu8===false}">Não</button></div>`+`<span class="full" style="margin-top:8px"><b>Se treinou hoje</b><div class="sub">Esforço da sessão inteira (PSE): 0 = repouso, 3 = moderado, 5 = forte, 7 = muito forte, 10 = máximo.</div></span><div class="sc11 full">${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-pse="${n}" aria-pressed="${w.pse===n}">${n}</button>`).join('')}</div><span>Minutos da sessão</span><input class="wmin" id="wMin" type="number" inputmode="numeric" min="1" max="300" placeholder="ex.: 45" value="${w.min>0?w.min:''}">`;
 $('wellTxt').innerHTML=w.ok?'<span class="ok">Check-in de hoje feito.</span>':'Responda os 5 itens para o check-in contar.';
 const h=weekHab(monday(k),s);
 $('habWeek').textContent='Nesta semana: água em '+Math.min(h.ag,7)+' de 6 dias e check-in em '+Math.min(h.wl,7)+' de 5 dias para ganhar +1 em cada.';
@@ -929,6 +936,7 @@ $('atMsg').innerHTML='<span class="ok">'+nm+' registrado: '+n+' repetições.</s
 }catch(e){$('atMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
 }
 document.addEventListener('change',ev=>{const a=ev.target.closest('input[data-dom]');if(a){const f=a.files&&a.files[0];if(f)sendDom(f);return}const b=ev.target.closest('input[data-at]');if(b){const f=b.files&&b.files[0];if(f)sendAt(b.dataset.at,f)}});
+document.addEventListener('change',ev=>{if(ev.target.id!=='wMin')return;const k=today(),wv=S.well[k]||(S.well[k]={}),n=parseInt(ev.target.value,10);if(n>=1&&n<=300)wv.min=n;else delete wv.min;save();sendWell();renderHab()});
 document.addEventListener('change',ev=>{const inp=ev.target.closest('input[data-bonus]');if(!inp)return;const f=inp.files&&inp.files[0];if(f)sendBonus(inp.dataset.bonus,f)});
 /* cronômetro 30/30 */
 let actx=null;
