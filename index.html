@@ -216,7 +216,7 @@ details li{margin:4px 0}
 <div class="app">
 <header class="top">
 <h1>Desafio de Férias</h1>
-<p id="hello">Juvenil feminino e masculino · 14/12 até o pós-Carnaval</p>
+<p id="hello">Juvenil feminino e masculino · 21/12 até o pós-Carnaval</p>
 <div class="chips">
 <span class="chip"><svg viewBox="0 0 24 24" fill="#ff6a1a"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg><span id="streak">0 dias seguidos</span></span>
 <span class="chip" id="ptsChip">0 pontos</span>
@@ -250,7 +250,7 @@ details li{margin:4px 0}
 </div>
 </section>
 <div id="main" class="stack hide">
-<div class="testb hide" id="testBanner"><b>Versão de teste até 13/12</b>Use à vontade para testar. Os pontos e o ranking do teste zeram no início oficial, em 14/12.</div>
+<div class="testb hide" id="testBanner"><b>Versão de teste até 20/12</b>Use à vontade para testar. Os pontos e o ranking do teste zeram no início oficial, em 21/12.</div>
 <section class="card">
 <div class="today">
 <div class="ring" id="ring">
@@ -351,8 +351,8 @@ details li{margin:4px 0}
 <h3>Regras</h3>
 <div class="rules">
 <details><summary>Período e treinos</summary><ul>
-<li>Versão de teste: de 02/12 a 13/12. Os pontos do teste zeram no início oficial.</li>
-<li>Desafio oficial: de 14/12/2026 a 13/02/2027 (sábado depois do Carnaval).</li>
+<li>Versão de teste: de 02/12 a 20/12. Os pontos do teste zeram no início oficial.</li>
+<li>Desafio oficial: de 21/12/2026 a 13/02/2027 (sábado depois do Carnaval).</li>
 <li>Treino de segunda a sábado. Domingo é livre e não pontua.</li>
 <li>Todo dia tem 4 exercícios, e os blocos mudam a cada semana. O treino do dia aparece sozinho no app.</li>
 </ul></details>
@@ -419,8 +419,8 @@ const WPP='5511986249050';
 const APP_URL=location.origin+location.pathname;
 const API_URL='https:'+'/'+'/script.google.com/macros/s/AKfycbymLIBVmsln815wY2q4694zAhyqW6GgG263wkiI_7e2kBM9c4vnYa2AdBNWnGZPtnE9ng/exec';
 const api=(fn,...a)=>fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args:a}),credentials:'omit',redirect:'follow'}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(j=>{if(j&&j.error)throw new Error(j.error);return j?j.result:null});
-const TESTE={id:'teste',start:'2026-12-02',end:'2026-12-13',anchor:'2026-11-30'};
-const OFICIAL={id:'oficial',start:'2026-12-14',end:'2027-02-13',anchor:'2026-12-14'};
+const TESTE={id:'teste',start:'2026-12-02',end:'2026-12-20',anchor:'2026-11-30'};
+const OFICIAL={id:'oficial',start:'2026-12-21',end:'2027-02-13',anchor:'2026-12-21'};
 /* tipos: r = repetições, rl = repetições de cada perna, t = tempo, tl = tempo em cada lado */
 const isRep=ty=>ty==='r'||ty==='rl';
 const EXD={
@@ -569,7 +569,7 @@ return{pts,days,weeks,best,st:streak(s),last,miss,ex};
 }
 const AGUA_META=8;
 const MOB=[['Respiração deitado, mãos na barriga',60],['Gato e camelo',60],['Rotação torácica (30 s cada lado)',60],['Quadril 90/90 (30 s cada lado)',60],['Flexor do quadril em afundo baixo (30 s cada lado)',60],['Posterior de coxa deitado com toalha (30 s cada lado)',60],['Panturrilha na parede (30 s cada lado)',60],['Postura da criança',60]];
-const AT_WIN={teste:['2026-12-02','2026-12-13'],ini:['2026-12-14','2026-12-20'],fim:['2027-02-08','2027-02-13']};
+const AT_WIN={teste:['2026-12-02','2026-12-20'],ini:['2026-12-21','2026-12-27'],fim:['2027-02-08','2027-02-13']};
 const domDone=(t,k)=>(S.dom||[]).some(m=>m.t===t&&m.d===k);
 const atDone=m=>!!(m&&m.flexv&&m.agachv&&m.flex>0&&m.agach>0);
 function weekHab(w,s){let ag=0,wl=0;const tk=today();for(let i=0;i<7;i++){const k=addD(w,i);if(!inSeason(k,s)||k>tk)continue;if((S.agua[k]|0)>=AGUA_META)ag++;if(S.well[k]&&S.well[k].ok)wl++}return{ag,wl}}
@@ -975,7 +975,7 @@ function renderTabs(){$('tabs').querySelectorAll('button').forEach(b=>b.setAttri
 function renderRank(){
 if(!BOARD)return;
 const s=season(today()),tk=today(),y=addD(tk,-1),y2=addD(tk,-2);
-$('rankSub').textContent=s.id==='teste'?'teste até 13/12':'por pontos';
+$('rankSub').textContent=s.id==='teste'?'teste até 20/12':'por pontos';
 const list=BOARD.rows.map(o=>{
 const lv=String(o.ultimo||'');const alive=lv===tk||lv===y||(lv===y2&&parse(y).getDay()===0);
 return{me:!!o.me,temp:String(o.temporada||''),apelido:String(o.apelido||'Atleta'),nome:String(o.nome||''),naipe:String(o.naipe||''),pontos:(o.pontos|0)+(s.id==='oficial'?chefPts(o.chef)+(o.coletO|0):(o.coletT|0)),semanas:o.semanas|0,seq:alive?o.seq|0:0}})
