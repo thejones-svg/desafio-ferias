@@ -79,7 +79,7 @@ h3 small{font:400 14px Barlow,sans-serif;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);text-align:center;padding:0 20px}
 label.f{display:block;font-weight:600;font-size:14px;margin-top:12px}
 input[type=text]{display:block;width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0}
 .seg span{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:2px solid var(--line);font-weight:600;cursor:pointer}
@@ -242,6 +242,7 @@ details li{margin:4px 0}
 <div class="seg" role="radiogroup" aria-labelledby="naipeLbl">
 <label><input type="radio" name="naipe" value="F"><span>Feminino</span></label>
 <label><input type="radio" name="naipe" value="M"><span>Masculino</span></label>
+<label><input type="radio" name="naipe" value="S"><span>Staff</span></label>
 </div>
 <div class="err" id="regErr"></div>
 <button class="go" type="submit" id="regBtn">Confirmar e começar</button>
@@ -335,7 +336,7 @@ details li{margin:4px 0}
 </section>
 <section class="card">
 <h3>Ranking <small id="rankSub">por pontos</small></h3>
-<div class="tabs" id="tabs"><button data-tb="F" aria-pressed="false">Feminino</button><button data-tb="M" aria-pressed="false">Masculino</button><button data-tb="G" aria-pressed="false">Geral</button></div>
+<div class="tabs" id="tabs"><button data-tb="F" aria-pressed="false">Feminino</button><button data-tb="M" aria-pressed="false">Masculino</button><button data-tb="S" aria-pressed="false">Staff</button><button data-tb="G" aria-pressed="false">Geral</button></div>
 <ol class="rk" id="rank"><li><span></span><span class="sub">Carregando ranking…</span><span></span></li></ol>
 </section>
 <section class="card codec" id="codeCard">
@@ -686,7 +687,7 @@ function renderGate(){
 const p=S.perfil,ok=!!(p&&p.naipe);
 $('reg').classList.toggle('hide',ok);
 $('main').classList.toggle('hide',!ok);
-if(ok){$('hello').textContent='Bora, '+p.apelido+'! '+(p.naipe==='F'?'Juvenil feminino':'Juvenil masculino')+' · até o pós-Carnaval';if(!tab)tab=p.naipe}
+if(ok){$('hello').textContent='Bora, '+p.apelido+'! '+(p.naipe==='F'?'Juvenil feminino':p.naipe==='S'?'Staff':'Juvenil masculino')+' · até o pós-Carnaval';if(!tab)tab=p.naipe}
 $('testBanner').classList.toggle('hide',season(today()).id!=='teste');
 if(ok&&S.code){$('myCode').textContent=S.code}
 }
@@ -775,10 +776,10 @@ S=fresh();merge(r);S.id=r.id;S.code=r.code;S.perfil=r.perfil;$('recErr').textCon
 function waText(){
 const k=today(),o=day(k),p=S.perfil||{};
 const c=o.foto?'Comprovação enviada pelo app.':'Ainda vou enviar a comprovação.';
-return `Desafio de Férias${season(k).id==='teste'?' (teste)':''} — ${p.apelido||''} (${p.nome||''}) · ${p.naipe==='F'?'Feminino':p.naipe==='M'?'Masculino':''}\n${fmtDay(k)}: ${o.r} rodada(s) completa(s).\n${c}\n${APP_URL}`;
+return `Desafio de Férias${season(k).id==='teste'?' (teste)':''} — ${p.apelido||''} (${p.nome||''}) · ${p.naipe==='F'?'Feminino':p.naipe==='M'?'Masculino':p.naipe==='S'?'Staff':''}\n${fmtDay(k)}: ${o.r} rodada(s) completa(s).\n${c}\n${APP_URL}`;
 }
 const HELP=[['Ajuste no exercício','Preciso de um ajuste no exercício: '],['Dificuldade ou dor','Estou com dificuldade ou dor em: '],['Dúvida','Tenho uma dúvida: '],['Problema no app','Tive um problema no app: ']];
-function updateWa(){const el=$('helpList');if(!el)return;const p=S.perfil||{},k=today(),w=workout(k);const ctx='Desafio de Férias — '+(p.apelido||'')+' ('+(p.nome||'')+')'+(p.naipe?' · '+(p.naipe==='F'?'Feminino':'Masculino'):'')+'\n'+fmtDay(k)+(w.off?' (dia livre)':': '+w.items.map(i=>i.n).join(', '));el.innerHTML=HELP.map(([l,t])=>'<a class="help" target="_top" data-msg="'+encodeURIComponent(ctx+'\n\n'+t)+'" href="https:'+'/'+'/wa.me/'+WPP+'?text='+encodeURIComponent(ctx+'\n\n'+t)+'">'+l+'</a>').join('')}
+function updateWa(){const el=$('helpList');if(!el)return;const p=S.perfil||{},k=today(),w=workout(k);const ctx='Desafio de Férias — '+(p.apelido||'')+' ('+(p.nome||'')+')'+(p.naipe?' · '+(p.naipe==='F'?'Feminino':p.naipe==='S'?'Staff':'Masculino'):'')+'\n'+fmtDay(k)+(w.off?' (dia livre)':': '+w.items.map(i=>i.n).join(', '));el.innerHTML=HELP.map(([l,t])=>'<a class="help" target="_top" data-msg="'+encodeURIComponent(ctx+'\n\n'+t)+'" href="https:'+'/'+'/wa.me/'+WPP+'?text='+encodeURIComponent(ctx+'\n\n'+t)+'">'+l+'</a>').join('')}
 function showPrev(m){const box=$('prevBox');box.innerHTML='';if(!m)return;
 const el=document.createElement(m.kind==='v'?'video':'img');el.className='prev';el.src=m.url;if(m.kind==='v'){el.controls=true;el.playsInline=true;el.muted=true}else el.alt='Prévia da comprovação';box.appendChild(el)}
 function videoDur(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';const u=URL.createObjectURL(file);
@@ -904,7 +905,7 @@ S.dom.push({t:'B',d:k});save();$('domMsg').innerHTML='<span class="ok">Rolo miof
 /* meta do time */
 function renderGoal(){
 const g=BOARD&&BOARD.goals&&S.perfil?BOARD.goals[S.perfil.naipe]:null;$('goalCard').classList.toggle('hide',!g||!g.meta);if(!g||!g.meta)return;
-const nv=g.nivel|0,mx=g.max|0||5,top=nv>=mx,alvo=top?g.meta*mx:g.meta*(nv+1),base=top?g.meta*(mx-1):g.meta*nv,pct=top?100:Math.max(0,Math.min(100,Math.round((g.total-base)/(alvo-base)*100))),nm=S.perfil.naipe==='F'?'o feminino':'o masculino';
+const nv=g.nivel|0,mx=g.max|0||5,top=nv>=mx,alvo=top?g.meta*mx:g.meta*(nv+1),base=top?g.meta*(mx-1):g.meta*nv,pct=top?100:Math.max(0,Math.min(100,Math.round((g.total-base)/(alvo-base)*100))),nm=S.perfil.naipe==='F'?'o feminino':S.perfil.naipe==='S'?'o Staff':'o masculino';
 $('goalSub').textContent=g.label+' · nível '+nv+' de '+mx;
 $('goalTxt').textContent='A meta sobe a cada nível. Cada nível que '+nm+' bater até '+g.ate+' vale +1 para todo mundo do time que treinou nesse período.';
 $('goalBar').style.width=pct+'%';
@@ -987,7 +988,7 @@ $('rankSub').textContent=s.id==='teste'?'teste até 20/12':'por pontos';
 const list=BOARD.rows.map(o=>{
 const lv=String(o.ultimo||'');const alive=lv===tk||lv===y||(lv===y2&&parse(y).getDay()===0);
 return{me:!!o.me,temp:String(o.temporada||''),apelido:String(o.apelido||'Atleta'),nome:String(o.nome||''),naipe:String(o.naipe||''),pontos:(o.pontos|0)+(s.id==='oficial'?chefPts(o.chef)+(o.coletO|0):(o.coletT|0)),semanas:o.semanas|0,seq:alive?o.seq|0:0}})
-.filter(p=>p.temp===s.id&&(tab==='G'||p.naipe===tab))
+.filter(p=>p.temp===s.id&&(tab==='G'?p.naipe!=='S':p.naipe===tab))
 .sort((a,b)=>b.pontos-a.pontos||b.seq-a.seq||b.semanas-a.semanas||a.apelido.localeCompare(b.apelido));
 if(!list.length){$('rank').innerHTML='<li><span></span><span class="sub">Ninguém neste ranking ainda. Complete uma rodada com comprovação e saia na frente!</span><span></span></li>';return}
 $('rank').innerHTML=list.map((p,i)=>`<li class="${p.me?'me':''}"><span class="pos">${i+1}</span>
@@ -1004,7 +1005,7 @@ boardBusy=false;
 function merge(r){
 if(!r)return;
 const rp=r.perfil;
-if(rp&&rp.nome&&rp.apelido)S.perfil={nome:String(rp.nome),apelido:String(rp.apelido),naipe:rp.naipe==='F'?'F':'M'};
+if(rp&&rp.nome&&rp.apelido)S.perfil={nome:String(rp.nome),apelido:String(rp.apelido),naipe:rp.naipe==='F'||rp.naipe==='S'?rp.naipe:'M'};
 const remote=r.estado||{};fix();
 if(remote.agua&&typeof remote.agua==='object')for(const k in remote.agua){const v=Math.min(20,remote.agua[k]|0);if(v>(S.agua[k]|0))S.agua[k]=v}
 if(remote.well&&typeof remote.well==='object')for(const k in remote.well){if(!S.well[k]&&remote.well[k]&&typeof remote.well[k]==='object')S.well[k]=remote.well[k]}
