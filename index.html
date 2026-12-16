@@ -399,7 +399,7 @@ details li{margin:4px 0}
 </ul></details>
 <details><summary>Meta do time e autoteste</summary><ul>
 <li>Meta do time: a meta é progressiva, em níveis. Cada nível que o naipe bate dá +1 para todo mundo do naipe que treinou no período, e a meta sobe para o próximo nível (até 5 níveis por período).</li>
-<li>Autoteste: flexões e agachamentos em 1 min, com vídeo do minuto inteiro. Na primeira semana e na última. Fazer vale +1 em cada momento, e cada teste em que você melhorar no fim vale +2.</li>
+<li>Autoteste: flexões e agachamentos em 1 min, com vídeo do minuto inteiro (o arquivo pode ter até 2 min, para sobrar um pouco no começo e no fim). Na primeira semana e na última. Fazer vale +1 em cada momento, e cada teste em que você melhorar no fim vale +2.</li>
 </ul></details>
 <details><summary>Comprovação e fair play</summary><ul>
 <li>Comprovação: foto ou vídeo de até 30 s, enviado pelo app no dia do treino, logo depois de terminar a rodada. Se o vídeo for pesado, o próprio app compacta antes de enviar.</li>
@@ -914,6 +914,8 @@ $('goalNum').innerHTML=top?'<span class="ok">Todos os níveis batidos! '+g.total
 /* autoteste */
 function atMom(k){if(k>=AT_WIN.teste[0]&&k<=AT_WIN.teste[1])return['teste','ini'];if(k>=AT_WIN.ini[0]&&k<=AT_WIN.ini[1])return['oficial','ini'];if(k>=AT_WIN.fim[0]&&k<=AT_WIN.fim[1])return['oficial','fim'];return null}
 const ATT=[['flex','Flexões em 1 min'],['agach','Agachamentos em 1 min']];
+const AT_MAXS=125;
+function vidType(f){const t=String(f.type||'').toLowerCase();if(t.startsWith('video/'))return t;if(t&&!/octet-stream/.test(t))return '';const e=(String(f.name||'').split('.').pop()||'').toLowerCase();return({mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',qt:'video/quicktime','3gp':'video/3gpp','3g2':'video/3gpp2',webm:'video/webm',mkv:'video/x-matroska',avi:'video/x-msvideo',hevc:'video/mp4'})[e]||''}
 function renderAt(){
 const k=today(),m=atMom(k);$('atCard').classList.toggle('hide',!m);if(!m)return;
 const sid=m[0],mom=m[1],A=(S.auto[sid]=S.auto[sid]||{}),cur=A[mom]||{},ini=A.ini||{};
@@ -926,12 +928,13 @@ const k=today(),m=atMom(k);if(!m)return;const sid=m[0],mom=m[1];
 if(!S.id){$('atMsg').textContent='Faça o cadastro para enviar o vídeo.';return}
 const inp=$('atn_'+t),n=parseInt(inp&&inp.value,10);
 if(!(n>0&&n<100)){$('atMsg').textContent='Anote primeiro quantas repetições você fez.';return}
-if(!f.type.startsWith('video/')){$('atMsg').textContent='O autoteste precisa de vídeo de até 1 min.';return}
-try{const d=await videoDur(f);if(!(d<=62)){$('atMsg').textContent='O vídeo precisa ter até 1 min.';return}
+const vt=vidType(f);if(!vt){$('atMsg').textContent='O autoteste precisa de um vídeo. Escolha o arquivo de vídeo na galeria.';return}
+try{const d=await videoDur(f);if(d>AT_MAXS){$('atMsg').textContent='O vídeo tem '+Math.round(d)+' s. O limite é 2 min: corte o vídeo ou grave de novo.';return}
+if(isNaN(d)&&f.size>MAXV){$('atMsg').textContent='Não consegui abrir esse vídeo para compactar. Grave de novo em qualidade menor ou mande pelo WhatsApp para o Jones.';return}
 let vb=f;if(f.size>MAXV){$('atMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';vb=await squeeze(f,d,'atMsg');if(!vb||vb.size>MAXV){$('atMsg').textContent='Não consegui deixar o vídeo leve o bastante. Grave em qualidade menor.';return}}
 $('atMsg').textContent='Enviando vídeo…';
 const nm=ATT.find(x=>x[0]===t)[1];
-await api('apiUpload',S.id,{b64:await b64(vb),mime:vb.type||'video/mp4',dia:k,temporada:sid,tag:'Autoteste '+(mom==='ini'?'início':'fim')+' · '+nm+': '+n});
+await api('apiUpload',S.id,{b64:await b64(vb),mime:vb===f?vt:(vb.type||'video/mp4'),dia:k,temporada:sid,tag:'Autoteste '+(mom==='ini'?'início':'fim')+' · '+nm+': '+n});
 S.auto[sid]=S.auto[sid]||{};const c=S.auto[sid][mom]=S.auto[sid][mom]||{};c[t]=n;c[t+'v']=true;save();
 $('atMsg').innerHTML='<span class="ok">'+nm+' registrado: '+n+' repetições.</span>';render();
 }catch(e){$('atMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
