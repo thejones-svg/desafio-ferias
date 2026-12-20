@@ -402,7 +402,7 @@ details li{margin:4px 0}
 <li>Autoteste: flexões e agachamentos em 1 min, com vídeo do minuto inteiro (o arquivo pode ter até 2 min, para sobrar um pouco no começo e no fim). Na primeira semana e na última. Fazer vale +1 em cada momento, e cada teste em que você melhorar no fim vale +2.</li>
 </ul></details>
 <details><summary>Comprovação e fair play</summary><ul>
-<li>Comprovação: foto ou vídeo de 5 a 30 s mostrando o exercício, enviado pelo app no dia do treino, logo depois de terminar a rodada. Se o vídeo for pesado, o próprio app compacta antes de enviar.</li>
+<li>Comprovação: foto ou vídeo de até 30 s, enviado pelo app no dia do treino, logo depois de terminar a rodada. Se o vídeo for pesado, o próprio app compacta antes de enviar.</li>
 <li>Dia que passou não pode ser lançado depois.</li>
 <li>Execução vale mais que velocidade: amplitude completa e postura certa.</li>
 <li>Se preferir, mostre só a execução, sem o rosto.</li>
@@ -805,7 +805,6 @@ try{
 if(f.type.startsWith('video/')){
 const d=await videoDur(f);
 if(!(d<=31)){$('photoMsg').textContent=isNaN(d)?'Não consegui ler esse vídeo. Tente outro ou mande uma foto.':'O vídeo tem '+Math.round(d)+' s. O limite é 30 s: corte o vídeo ou grave de novo.';$('file').value='';return}
-if(d<5){$('photoMsg').textContent='O vídeo tem só '+Math.max(1,Math.round(d))+' s. Grave pelo menos 5 s mostrando o exercício, ou mande uma foto.';$('file').value='';return}
 let vb=f;
 if(f.size>MAXV){$('photoMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';vb=await squeeze(f,d);if(!vb||vb.size>MAXV){$('photoMsg').textContent='Não consegui deixar o vídeo leve o bastante. Grave em qualidade menor ou mande uma foto.';$('file').value='';return}}
 media={blob:vb,kind:'v',url:URL.createObjectURL(vb)};
