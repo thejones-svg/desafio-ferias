@@ -402,7 +402,7 @@ details li{margin:4px 0}
 <li>Autoteste: flexões e agachamentos em 1 min, com vídeo do minuto inteiro (o arquivo pode ter até 2 min, para sobrar um pouco no começo e no fim). Na primeira semana e na última. Fazer vale +1 em cada momento, e cada teste em que você melhorar no fim vale +2.</li>
 </ul></details>
 <details><summary>Comprovação e fair play</summary><ul>
-<li>Comprovação: foto ou vídeo de até 30 s, enviado pelo app no dia do treino, logo depois de terminar a rodada. Se o vídeo for pesado, o próprio app compacta antes de enviar.</li>
+<li>Comprovação: foto ou vídeo de 5 a 30 s mostrando o exercício, enviado pelo app no dia do treino, logo depois de terminar a rodada. Se o vídeo for pesado, o próprio app compacta antes de enviar.</li>
 <li>Dia que passou não pode ser lançado depois.</li>
 <li>Execução vale mais que velocidade: amplitude completa e postura certa.</li>
 <li>Se preferir, mostre só a execução, sem o rosto.</li>
@@ -438,6 +438,7 @@ const PLAN=[[["agach","flexao","remador","prancha"],["afundo","superman","cadeir
 const BLK_DAYS=['Seg e Qui','Ter e Sex','Qua e Sáb'];
 const KEY='desafioFerias27';
 const MAXV=15*1024*1024;
+const upOk=r=>{if(!r||r.ok!==true)throw new Error('envio sem confirmação')};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -804,6 +805,7 @@ try{
 if(f.type.startsWith('video/')){
 const d=await videoDur(f);
 if(!(d<=31)){$('photoMsg').textContent=isNaN(d)?'Não consegui ler esse vídeo. Tente outro ou mande uma foto.':'O vídeo tem '+Math.round(d)+' s. O limite é 30 s: corte o vídeo ou grave de novo.';$('file').value='';return}
+if(d<5){$('photoMsg').textContent='O vídeo tem só '+Math.max(1,Math.round(d))+' s. Grave pelo menos 5 s mostrando o exercício, ou mande uma foto.';$('file').value='';return}
 let vb=f;
 if(f.size>MAXV){$('photoMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';vb=await squeeze(f,d);if(!vb||vb.size>MAXV){$('photoMsg').textContent='Não consegui deixar o vídeo leve o bastante. Grave em qualidade menor ou mande uma foto.';$('file').value='';return}}
 media={blob:vb,kind:'v',url:URL.createObjectURL(vb)};
@@ -827,7 +829,7 @@ const k=today();if(workout(k).off)return;
 const o0=day(k);if(!full(k,o0)||o0.ok){$('photoMsg').textContent='Termine os 4 exercícios antes de enviar a comprovação.';return}
 const btn=$('send');btn.disabled=true;$('photoMsg').textContent=media.kind==='v'?'Enviando vídeo… pode levar alguns segundos.':'Enviando foto…';
 try{
-await api('apiUpload',S.id,{b64:await b64(media.blob),mime:media.blob.type||(media.kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,rodada:day(k).r+1});
+upOk(await api('apiUpload',S.id,{b64:await b64(media.blob),mime:media.blob.type||(media.kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,rodada:day(k).r+1}));
 const o=day(k);o.r++;o.ok=true;o.foto=true;save();bump();
 btn.classList.add('hide');media=null;showPrev(null);$('file').value='';
 render();
@@ -854,7 +856,7 @@ if(!f.type.startsWith('image/')){$('bonusMsg').textContent='Envie o print ou uma
 if(f.type.startsWith('video/')){const d=await videoDur(f);if(d>61||f.size>MAXV){$('bonusMsg').textContent='Vídeo acima de 60 s ou de 20 MB. Mande um print.';return}kind='v'}
 else blob=await shrink(f);
 $('bonusMsg').textContent='Enviando print da '+MISS[t].n.split(' · ')[0]+'…';
-await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||(kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,bonus:t});
+upOk(await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||(kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,bonus:t}));
 S.missoes.push({t,d:k});save();
 $('bonusMsg').innerHTML='<span class="ok">Missão registrada! +2 pontos.</span>';render();
 }catch(e){$('bonusMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
@@ -898,7 +900,7 @@ if(!S.id){$('domMsg').textContent='Faça o cadastro para enviar a comprovação.
 const isV=f.type.startsWith('video/');if(!isV&&!f.type.startsWith('image/')){$('domMsg').textContent='Envie uma foto ou um vídeo.';return}
 try{let blob;if(isV){const d=await videoDur(f);if(!(d<=31)){$('domMsg').textContent='O vídeo precisa ter até 30 s.';return}blob=f;if(f.size>MAXV){$('domMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';blob=await squeeze(f,d,'domMsg');if(!blob||blob.size>MAXV){$('domMsg').textContent='Não consegui deixar o vídeo leve o bastante. Mande uma foto.';return}}}else blob=await shrink(f);
 $('domMsg').textContent='Enviando…';
-await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||(isV?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,tag:'Domingo · rolo miofascial'});
+upOk(await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||(isV?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,tag:'Domingo · rolo miofascial'}));
 S.dom.push({t:'B',d:k});save();$('domMsg').innerHTML='<span class="ok">Rolo miofascial registrado! +1 ponto.</span>';render();
 }catch(e){$('domMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
 }
@@ -934,7 +936,7 @@ if(isNaN(d)&&f.size>MAXV){$('atMsg').textContent='Não consegui abrir esse víde
 let vb=f;if(f.size>MAXV){$('atMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';vb=await squeeze(f,d,'atMsg');if(!vb||vb.size>MAXV){$('atMsg').textContent='Não consegui deixar o vídeo leve o bastante. Grave em qualidade menor.';return}}
 $('atMsg').textContent='Enviando vídeo…';
 const nm=ATT.find(x=>x[0]===t)[1];
-await api('apiUpload',S.id,{b64:await b64(vb),mime:vb===f?vt:(vb.type||'video/mp4'),dia:k,temporada:sid,tag:'Autoteste '+(mom==='ini'?'início':'fim')+' · '+nm+': '+n});
+upOk(await api('apiUpload',S.id,{b64:await b64(vb),mime:vb===f?vt:(vb.type||'video/mp4'),dia:k,temporada:sid,tag:'Autoteste '+(mom==='ini'?'início':'fim')+' · '+nm+': '+n}));
 S.auto[sid]=S.auto[sid]||{};const c=S.auto[sid][mom]=S.auto[sid][mom]||{};c[t]=n;c[t+'v']=true;save();
 $('atMsg').innerHTML='<span class="ok">'+nm+' registrado: '+n+' repetições.</span>';render();
 }catch(e){$('atMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
