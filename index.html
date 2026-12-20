@@ -143,6 +143,8 @@ details li{margin:4px 0}
 .mrow label input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .testb{background:color-mix(in srgb,var(--orange) 16%,var(--card));border-radius:16px;padding:12px 14px;font-size:14px}
 .testb b{display:block;font:800 18px "Barlow Condensed",sans-serif}
+.cbb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#cbCode{letter-spacing:.12em}
 .d.test{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--orange) 55%,transparent)}
 .mis{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .mis:first-child{border-top:0}
@@ -257,6 +259,7 @@ details li{margin:4px 0}
 </section>
 <div id="main" class="stack hide">
 <div class="testb hide" id="testBanner"><b>Versão de teste até 20/12</b>Use à vontade para testar. Os pontos e o ranking do teste zeram no início oficial, em 21/12.</div>
+<div class="testb hide" id="codeBanner"><b>Guarde seu código: <span id="cbCode">------</span></b>Se trocar de celular ou limpar o navegador, é com ele que você entra de novo e recupera seus pontos. Tire um print ou anote.<div class="cbb"><button class="ghost" id="cbCopy" type="button">Copiar código</button><button class="ghost" id="cbOk" type="button">Já guardei</button></div></div>
 <section class="card">
 <div class="today">
 <div class="ring" id="ring">
@@ -690,7 +693,8 @@ $('reg').classList.toggle('hide',ok);
 $('main').classList.toggle('hide',!ok);
 if(ok){$('hello').textContent='Bora, '+p.apelido+'! '+(p.naipe==='F'?'Juvenil feminino':p.naipe==='S'?'Staff':'Juvenil masculino')+' · até o pós-Carnaval';if(!tab)tab=p.naipe}
 $('testBanner').classList.toggle('hide',season(today()).id!=='teste');
-if(ok&&S.code){$('myCode').textContent=S.code}
+if(ok&&S.code){$('myCode').textContent=S.code;$('cbCode').textContent=S.code}
+$('codeBanner').classList.toggle('hide',!(ok&&S.code&&!S.codeOk));
 }
 function render(){renderGate();if(!(S.perfil&&S.perfil.naipe))return;renderToday();renderHab();renderDom();renderBonus();renderGoal();renderAt();renderChef();renderCal();renderStats();renderTabs();updateWa()}
 function bump(){const r=$('ring');r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop')}
@@ -745,6 +749,8 @@ else if(b.id==='mobX'){mobClose()}
 else if(b.id==='helpCopy'){const t=$('helpTxt');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)b.textContent='Copiado!';else{try{navigator.clipboard.writeText(t.value).then(()=>{b.textContent='Copiado!'},()=>{b.textContent='Selecione e copie o texto'})}catch(e){b.textContent='Selecione e copie o texto'}}}
 else if(b.id==='recGo'){recover()}
 else if(b.id==='recOpen'){$('recBox').classList.toggle('hide');$('iCode').focus()}
+else if(b.id==='cbCopy'){try{navigator.clipboard.writeText(S.code).then(()=>{$('cbCopy').textContent='Copiado!'},()=>{})}catch(e){}}
+else if(b.id==='cbOk'){S.codeOk=true;save();$('codeBanner').classList.add('hide')}
 else if(b.id==='copyCode'){try{navigator.clipboard.writeText(S.code).then(()=>{$('copyCode').textContent='Copiado!'},()=>{})}catch(e){}}
 });
 /* cadastro e recuperação */
