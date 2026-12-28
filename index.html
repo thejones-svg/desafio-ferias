@@ -1059,6 +1059,17 @@ setInterval(()=>{const k=today();if($('dayTitle').dataset.k!==k){$('dayTitle').d
 $('dayTitle').dataset.k=today();
 document.addEventListener('click',ev=>{const a=ev.target.closest('a.help');if(!a)return;$('helpTxt').value=decodeURIComponent(a.dataset.msg||'');$('helpCopy').textContent='Copiar mensagem';$('helpFb').classList.remove('hide')});
 }
+
+/* ---------- registro de erros (aba Erros da planilha) ---------- */
+const APPV='2026-12-28b';let lastFile='',lastErr={};
+function logErr(tipo,det){try{const k=tipo+'|'+det,n=Date.now();if(lastErr[k]&&n-lastErr[k]<15000)return;lastErr[k]=n;
+fetch(API_URL,{method:'POST',keepalive:true,credentials:'omit',redirect:'follow',body:JSON.stringify({fn:'apiErr',args:[(S&&S.id)||'',{tipo:String(tipo).slice(0,40),detalhe:String(det||'').slice(0,300),ua:String(navigator.userAgent||'').slice(0,200),versao:APPV}]})}).catch(()=>{})}catch(e){}}
+document.addEventListener('change',e=>{const f=e.target&&e.target.files&&e.target.files[0];if(f)lastFile=(f.type||'sem tipo')+' · '+Math.round(f.size/1024)+' KB · .'+(String(f.name||'').split('.').pop()||'').toLowerCase()},true);
+const ERRMAP=[[/demorou demais/,'envio cancelado por tempo'],[/Não consegui enviar/,'falha no envio'],[/abrir essa foto|abrir esse arquivo/,'anexo não abre'],[/ler esse vídeo|abrir esse vídeo|leve o bastante/,'vídeo não abre'],[/data do celular/,'data do celular errada'],[/Envie uma foto ou um vídeo|Arquivo inválido|acima do limite/,'arquivo recusado']];
+['photoMsg','bonusMsg','domMsg','atMsg'].forEach(id=>{const el=$(id);if(!el||!window.MutationObserver)return;new MutationObserver(()=>{const tx=el.textContent||'';for(const [re,tipo] of ERRMAP){if(re.test(tx)){logErr(tipo,id.replace('Msg','')+': '+tx.slice(0,160)+(lastFile?' | arquivo: '+lastFile:''));break}}}).observe(el,{childList:true,characterData:true,subtree:true})});
+document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('#helpList a');if(a&&/Problema no app/.test(a.textContent||''))logErr('toque em Problema no app',lastFile?'último arquivo: '+lastFile:'')},true);
+window.addEventListener('error',e=>logErr('erro do app',(e.message||'')+' '+(e.lineno||'')));
+window.addEventListener('unhandledrejection',e=>logErr('erro do app',String((e.reason&&e.reason.message)||e.reason||'').slice(0,200)));
 </script>
 <script>(function(){var t=document.getElementById("appsrc").textContent;try{(0,eval)(t)}catch(e){var d=document.createElement("pre");d.style.cssText="white-space:pre-wrap;background:#fee;color:#900;padding:8px;font-size:11px";var L=t.split("\n"),m=/<anonymous>:(\d+)/.exec(e.stack||"");var n=m?+m[1]:0;d.textContent="ERRO: "+e.message+" linha "+n+"\n"+JSON.stringify(L.slice(Math.max(0,n-2),n+1));document.body.insertBefore(d,document.body.firstChild)}})();</script>
 </body>
