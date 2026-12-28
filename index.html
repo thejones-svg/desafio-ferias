@@ -441,6 +441,7 @@ const PLAN=[[["agach","flexao","remador","prancha"],["afundo","superman","cadeir
 const BLK_DAYS=['Seg e Qui','Ter e Sex','Qua e Sáb'];
 const KEY='desafioFerias27';
 const MAXV=15*1024*1024;
+const apiT=(ms,fn,...a)=>{const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms);return fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args:a}),credentials:'omit',redirect:'follow',signal:c.signal}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(j=>{if(j&&j.error)throw new Error(j.error);return j?j.result:null}).finally(()=>clearTimeout(tm))};
 const upOk=r=>{if(!r||r.ok!==true)throw new Error('envio sem confirmação')};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -788,7 +789,7 @@ return `Desafio de Férias${season(k).id==='teste'?' (teste)':''} — ${p.apelid
 const HELP=[['Ajuste no exercício','Preciso de um ajuste no exercício: '],['Dificuldade ou dor','Estou com dificuldade ou dor em: '],['Dúvida','Tenho uma dúvida: '],['Problema no app','Tive um problema no app: ']];
 function updateWa(){const el=$('helpList');if(!el)return;const p=S.perfil||{},k=today(),w=workout(k);const ctx='Desafio de Férias — '+(p.apelido||'')+' ('+(p.nome||'')+')'+(p.naipe?' · '+(p.naipe==='F'?'Feminino':p.naipe==='S'?'Staff':'Masculino'):'')+'\n'+fmtDay(k)+(w.off?' (dia livre)':': '+w.items.map(i=>i.n).join(', '));el.innerHTML=HELP.map(([l,t])=>'<a class="help" target="_top" data-msg="'+encodeURIComponent(ctx+'\n\n'+t)+'" href="https:'+'/'+'/wa.me/'+WPP+'?text='+encodeURIComponent(ctx+'\n\n'+t)+'">'+l+'</a>').join('')}
 function showPrev(m){const box=$('prevBox');box.innerHTML='';if(!m)return;
-const el=document.createElement(m.kind==='v'?'video':'img');el.className='prev';el.src=m.url;if(m.kind==='v'){el.controls=true;el.playsInline=true;el.muted=true}else el.alt='Prévia da comprovação';box.appendChild(el)}
+const el=document.createElement(m.kind==='v'?'video':'img');el.className='prev';el.src=m.url;if(m.kind==='v'){el.controls=true;el.playsInline=true;el.muted=true}else{el.alt='Prévia da comprovação';el.onerror=()=>{box.innerHTML='<div class="sub">Foto pronta para enviar. Este celular não mostra a prévia, mas a foto vai normalmente.</div>'}}box.appendChild(el)}
 function videoDur(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';const u=URL.createObjectURL(file);
 v.onloadedmetadata=()=>{res(v.duration);URL.revokeObjectURL(u)};v.onerror=()=>{res(NaN);URL.revokeObjectURL(u)};v.src=u})}
 function squeeze(file,dur,msg){msg=msg||'photoMsg';return new Promise(res=>{try{
@@ -826,8 +827,13 @@ function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onl
 async function photoBlob(f){
 try{return await shrink(f)}catch(e){}
 try{if(window.createImageBitmap){const bm=await createImageBitmap(f,{resizeWidth:1600,resizeQuality:'high'});const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);if(bm.close)bm.close();const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(b&&b.size)return b}}catch(e){}
-if(f.size&&f.size<=MAXV)return f.type?f:new Blob([f],{type:imgType(f)||'image/jpeg'});
+if(/hei[cf]/.test(String(f.type||'').toLowerCase()+imgType(f))){try{const j=await heicJpeg(f);if(j&&j.size){try{return await shrink(j)}catch(e){return j}}}catch(e){}}
+if(f.size&&f.size<=MAXF)return f.type?f:new Blob([f],{type:imgType(f)||'image/jpeg'});
 throw new Error('foto')}
+const MAXF=4*1024*1024;
+let heicLib=null;
+function heicJpeg(f){if(!heicLib)heicLib=new Promise((res,rej)=>{if(window.heic2any)return res(window.heic2any);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';s.onload=()=>window.heic2any?res(window.heic2any):rej(new Error('heic'));s.onerror=()=>{heicLib=null;rej(new Error('heic'))};document.head.appendChild(s)});
+return heicLib.then(h=>h({blob:f,toType:'image/jpeg',quality:.82})).then(b=>Array.isArray(b)?b[0]:b)}
 function imgType(f){const e=(String(f.name||'').split('.').pop()||'').toLowerCase();return({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',heif:'image/heif',webp:'image/webp',gif:'image/gif'})[e]||''}
 function fkind(f){const t=String(f.type||'').toLowerCase();if(t.startsWith('image/'))return 'f';if(t.startsWith('video/'))return 'v';if(t&&!/octet-stream/.test(t))return '';if(imgType(f))return 'f';if(vidType(f))return 'v';return ''}
 const FOTO_ERR='Não consegui abrir essa foto aqui no app. Tire um print da tela com a foto aberta e envie o print, ou mande um vídeo curto.';
@@ -842,12 +848,12 @@ const k=today();if(workout(k).off)return;
 const o0=day(k);if(!full(k,o0)||o0.ok){$('photoMsg').textContent='Termine os 4 exercícios antes de enviar a comprovação.';return}
 const btn=$('send');btn.disabled=true;$('photoMsg').textContent=media.kind==='v'?'Enviando vídeo… pode levar alguns segundos.':'Enviando foto…';
 try{
-upOk(await api('apiUpload',S.id,{b64:await b64(media.blob),mime:media.blob.type||(media.kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,rodada:day(k).r+1}));
+upOk(await apiT(120000,'apiUpload',S.id,{b64:await b64(media.blob),mime:media.blob.type||(media.kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,rodada:day(k).r+1}));
 const o=day(k);o.r++;o.ok=true;o.foto=true;save();bump();
 btn.classList.add('hide');media=null;showPrev(null);$('file').value='';
 render();
 $('photoMsg').innerHTML='<span class="ok">Rodada '+o.r+' fechada! +1 ponto.</span> Bora para a próxima?';
-}catch(e){$('photoMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:'Não consegui enviar. Confira a internet e tente de novo.'}
+}catch(e){$('photoMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:(e&&e.name==='AbortError'?'O envio demorou demais e foi cancelado. ':'Não consegui enviar. ')+'Sua rodada continua salva aqui. Tente de novo, de preferência no Wi-Fi. Se não der, toque em Problema no app, mais abaixo, para avisar a comissão.'}
 btn.disabled=false;
 }
 /* bônus da semana */
