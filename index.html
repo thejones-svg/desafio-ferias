@@ -806,9 +806,9 @@ $('file').addEventListener('change',async()=>{
 const f=$('file').files&&$('file').files[0];if(!f)return;
 $('send').classList.add('hide');media=null;showPrev(null);
 {const o=day(today());if(!full(today(),o)||o.ok){$('file').value='';renderProof();return}}
-if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')){$('photoMsg').textContent='Envie uma foto ou um vídeo.';$('file').value='';return}
+const fk=fkind(f);if(!fk){$('photoMsg').textContent='Envie uma foto ou um vídeo.';$('file').value='';return}
 try{
-if(f.type.startsWith('video/')){
+if(fk==='v'){
 const d=await videoDur(f);
 if(!(d<=31)){$('photoMsg').textContent=isNaN(d)?'Não consegui ler esse vídeo. Tente outro ou mande uma foto.':'O vídeo tem '+Math.round(d)+' s. O limite é 30 s: corte o vídeo ou grave de novo.';$('file').value='';return}
 let vb=f;
@@ -816,13 +816,21 @@ if(f.size>MAXV){$('photoMsg').textContent='Vídeo grande: compactando. Não saia
 media={blob:vb,kind:'v',url:URL.createObjectURL(vb)};
 }else{
 $('photoMsg').textContent='Preparando a foto…';
-const b=await shrink(f);media={blob:b,kind:'f',url:URL.createObjectURL(b)};
+let b;try{b=await photoBlob(f)}catch(e){$('photoMsg').textContent=FOTO_ERR;$('file').value='';return}media={blob:b,kind:'f',url:URL.createObjectURL(b)};
 }
 showPrev(media);$('pickTxt').textContent='Trocar';
 $('send').classList.remove('hide');$('photoMsg').textContent='Confira e toque em Enviar comprovação.';
 }catch(e){$('photoMsg').textContent='Não consegui abrir esse arquivo. Tente outro.'}
 });
 function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
+async function photoBlob(f){
+try{return await shrink(f)}catch(e){}
+try{if(window.createImageBitmap){const bm=await createImageBitmap(f,{resizeWidth:1600,resizeQuality:'high'});const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);if(bm.close)bm.close();const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(b&&b.size)return b}}catch(e){}
+if(f.size&&f.size<=MAXV)return f.type?f:new Blob([f],{type:imgType(f)||'image/jpeg'});
+throw new Error('foto')}
+function imgType(f){const e=(String(f.name||'').split('.').pop()||'').toLowerCase();return({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',heif:'image/heif',webp:'image/webp',gif:'image/gif'})[e]||''}
+function fkind(f){const t=String(f.type||'').toLowerCase();if(t.startsWith('image/'))return 'f';if(t.startsWith('video/'))return 'v';if(t&&!/octet-stream/.test(t))return '';if(imgType(f))return 'f';if(vidType(f))return 'v';return ''}
+const FOTO_ERR='Não consegui abrir essa foto aqui no app. Tire um print da tela com a foto aberta e envie o print, ou mande um vídeo curto.';
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);
 img.onload=()=>{const M=1600;let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,M/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
 const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
@@ -857,9 +865,9 @@ if(missDone(t,k))return;
 if(!S.id){$('bonusMsg').textContent='Faça o cadastro para enviar o print.';return}
 try{
 let blob=f,kind='f';
-if(!f.type.startsWith('image/')){$('bonusMsg').textContent='Envie o print ou uma foto. Vídeo não vale.';return}
+if(fkind(f)!=='f'){$('bonusMsg').textContent='Envie o print ou uma foto. Vídeo não vale.';return}
 if(f.type.startsWith('video/')){const d=await videoDur(f);if(d>61||f.size>MAXV){$('bonusMsg').textContent='Vídeo acima de 60 s ou de 20 MB. Mande um print.';return}kind='v'}
-else blob=await shrink(f);
+else{try{blob=await photoBlob(f)}catch(e){$('bonusMsg').textContent=FOTO_ERR;return}}
 $('bonusMsg').textContent='Enviando print da '+MISS[t].n.split(' · ')[0]+'…';
 upOk(await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||(kind==='v'?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,bonus:t}));
 S.missoes.push({t,d:k});save();
@@ -902,8 +910,8 @@ function mobClose(){if(mob)clearInterval(mob.h);mob=null;$('mobBox').classList.a
 async function sendDom(f){
 const k=today();if(parse(k).getDay()!==0||domDone('B',k))return;
 if(!S.id){$('domMsg').textContent='Faça o cadastro para enviar a comprovação.';return}
-const isV=f.type.startsWith('video/');if(!isV&&!f.type.startsWith('image/')){$('domMsg').textContent='Envie uma foto ou um vídeo.';return}
-try{let blob;if(isV){const d=await videoDur(f);if(!(d<=31)){$('domMsg').textContent='O vídeo precisa ter até 30 s.';return}blob=f;if(f.size>MAXV){$('domMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';blob=await squeeze(f,d,'domMsg');if(!blob||blob.size>MAXV){$('domMsg').textContent='Não consegui deixar o vídeo leve o bastante. Mande uma foto.';return}}}else blob=await shrink(f);
+const fk=fkind(f),isV=fk==='v';if(!fk){$('domMsg').textContent='Envie uma foto ou um vídeo.';return}
+try{let blob;if(isV){const d=await videoDur(f);if(!(d<=31)){$('domMsg').textContent='O vídeo precisa ter até 30 s.';return}blob=f;if(f.size>MAXV){$('domMsg').textContent='Vídeo grande: compactando. Não saia desta tela.';blob=await squeeze(f,d,'domMsg');if(!blob||blob.size>MAXV){$('domMsg').textContent='Não consegui deixar o vídeo leve o bastante. Mande uma foto.';return}}}else{try{blob=await photoBlob(f)}catch(e){$('domMsg').textContent=FOTO_ERR;return}}
 $('domMsg').textContent='Enviando…';
 upOk(await api('apiUpload',S.id,{b64:await b64(blob),mime:blob.type||(isV?'video/mp4':'image/jpeg'),dia:k,temporada:season(k).id,tag:'Domingo · rolo miofascial'}));
 S.dom.push({t:'B',d:k});save();$('domMsg').innerHTML='<span class="ok">Rolo miofascial registrado! +1 ponto.</span>';render();
