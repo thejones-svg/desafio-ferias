@@ -425,6 +425,7 @@ details li{margin:4px 0}
 </div>
 <script type="text/plain" id="appsrc">
 {
+let lastErrInfo='';
 const WPP='5511986249050';
 const APP_URL=location.origin+location.pathname;
 const API_URL='https:'+'/'+'/script.google.com/macros/s/AKfycbymLIBVmsln815wY2q4694zAhyqW6GgG263wkiI_7e2kBM9c4vnYa2AdBNWnGZPtnE9ng/exec';
@@ -824,7 +825,11 @@ $('send').classList.remove('hide');$('photoMsg').textContent='Confira e toque em
 }catch(e){$('photoMsg').textContent='Não consegui abrir esse arquivo. Tente outro.'}
 });
 function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
+async function readable(f){let b;try{b=f.arrayBuffer?await f.arrayBuffer():await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('leitura'));r.readAsArrayBuffer(f)})}catch(e){lastErrInfo='leitura do arquivo: '+((e&&e.name)||'')+' '+((e&&e.message)||'');throw e}
+if(!b||!b.byteLength){lastErrInfo='leitura do arquivo: arquivo vazio';throw new Error('vazio')}
+return new File([b],f.name||'foto.jpg',{type:f.type||imgType(f)||'image/jpeg',lastModified:Date.now()})}
 async function photoBlob(f){
+f=await readable(f);
 try{return await shrink(f)}catch(e){}
 try{if(window.createImageBitmap){const bm=await createImageBitmap(f,{resizeWidth:1600,resizeQuality:'high'});const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);if(bm.close)bm.close();const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(b&&b.size)return b}}catch(e){}
 if(/hei[cf]/.test(String(f.type||'').toLowerCase()+imgType(f))){try{const j=await heicJpeg(f);if(j&&j.size){try{return await shrink(j)}catch(e){return j}}}catch(e){}}
@@ -836,7 +841,7 @@ function heicJpeg(f){if(!heicLib)heicLib=new Promise((res,rej)=>{if(window.heic2
 return heicLib.then(h=>h({blob:f,toType:'image/jpeg',quality:.82})).then(b=>Array.isArray(b)?b[0]:b)}
 function imgType(f){const e=(String(f.name||'').split('.').pop()||'').toLowerCase();return({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',heif:'image/heif',webp:'image/webp',gif:'image/gif'})[e]||''}
 function fkind(f){const t=String(f.type||'').toLowerCase();if(t.startsWith('image/'))return 'f';if(t.startsWith('video/'))return 'v';if(t&&!/octet-stream/.test(t))return '';if(imgType(f))return 'f';if(vidType(f))return 'v';return ''}
-const FOTO_ERR='Não consegui abrir essa foto aqui no app. Tire um print da tela com a foto aberta e envie o print, ou mande um vídeo curto.';
+const FOTO_ERR='Não consegui abrir essa foto aqui no app. Ela pode estar só na nuvem (Google Fotos) ou bloqueada pelo celular. Toque no botão e tire a foto na hora pela câmera, ou escolha uma foto salva no aparelho. Se não der, mande um print da tela com a foto aberta.';
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);
 img.onload=()=>{const M=1600;let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,M/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
 const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
@@ -853,7 +858,7 @@ const o=day(k);o.r++;o.ok=true;o.foto=true;save();bump();
 btn.classList.add('hide');media=null;showPrev(null);$('file').value='';
 render();
 $('photoMsg').innerHTML='<span class="ok">Rodada '+o.r+' fechada! +1 ponto.</span> Bora para a próxima?';
-}catch(e){$('photoMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:(e&&e.name==='AbortError'?'O envio demorou demais e foi cancelado. ':'Não consegui enviar. ')+'Sua rodada continua salva aqui. Tente de novo, de preferência no Wi-Fi. Se não der, toque em Problema no app, mais abaixo, para avisar a comissão.'}
+}catch(e){lastErrInfo=lastErrInfo||(((e&&e.name)||'')+' '+((e&&e.message)||'')).trim();$('photoMsg').textContent=(e&&/data do celular/.test(e.message||''))?e.message:(e&&e.name==='AbortError'?'O envio demorou demais e foi cancelado. ':'Não consegui enviar. ')+'Sua rodada continua salva aqui. Tente de novo, de preferência no Wi-Fi. Se não der, toque em Problema no app, mais abaixo, para avisar a comissão.'}
 btn.disabled=false;
 }
 /* bônus da semana */
@@ -1059,12 +1064,12 @@ setInterval(()=>{const k=today();if($('dayTitle').dataset.k!==k){$('dayTitle').d
 $('dayTitle').dataset.k=today();
 document.addEventListener('click',ev=>{const a=ev.target.closest('a.help');if(!a)return;$('helpTxt').value=decodeURIComponent(a.dataset.msg||'');$('helpCopy').textContent='Copiar mensagem';$('helpFb').classList.remove('hide')});
 /* ---------- registro de erros (aba Erros da planilha) ---------- */
-const APPV='2026-12-28b';let lastFile='',lastErr={};
+const APPV='2026-12-30a';let lastFile='',lastErr={};
 function logErr(tipo,det){try{const k=tipo+'|'+det,n=Date.now();if(lastErr[k]&&n-lastErr[k]<15000)return;lastErr[k]=n;
 fetch(API_URL,{method:'POST',keepalive:true,credentials:'omit',redirect:'follow',body:JSON.stringify({fn:'apiErr',args:[(S&&S.id)||'',{tipo:String(tipo).slice(0,40),detalhe:String(det||'').slice(0,300),ua:String(navigator.userAgent||'').slice(0,200),versao:APPV}]})}).catch(()=>{})}catch(e){}}
 document.addEventListener('change',e=>{const f=e.target&&e.target.files&&e.target.files[0];if(f)lastFile=(f.type||'sem tipo')+' · '+Math.round(f.size/1024)+' KB · .'+(String(f.name||'').split('.').pop()||'').toLowerCase()},true);
 const ERRMAP=[[/demorou demais/,'envio cancelado por tempo'],[/Não consegui enviar/,'falha no envio'],[/abrir essa foto|abrir esse arquivo/,'anexo não abre'],[/ler esse vídeo|abrir esse vídeo|leve o bastante/,'vídeo não abre'],[/data do celular/,'data do celular errada'],[/Envie uma foto ou um vídeo|Arquivo inválido|acima do limite/,'arquivo recusado']];
-['photoMsg','bonusMsg','domMsg','atMsg'].forEach(id=>{const el=$(id);if(!el||!window.MutationObserver)return;new MutationObserver(()=>{const tx=el.textContent||'';for(const [re,tipo] of ERRMAP){if(re.test(tx)){logErr(tipo,id.replace('Msg','')+': '+tx.slice(0,160)+(lastFile?' | arquivo: '+lastFile:''));break}}}).observe(el,{childList:true,characterData:true,subtree:true})});
+['photoMsg','bonusMsg','domMsg','atMsg'].forEach(id=>{const el=$(id);if(!el||!window.MutationObserver)return;new MutationObserver(()=>{const tx=el.textContent||'';for(const [re,tipo] of ERRMAP){if(re.test(tx)){logErr(tipo,id.replace('Msg','')+': '+tx.slice(0,110)+(lastFile?' | arquivo: '+lastFile:'')+(lastErrInfo?' | causa: '+lastErrInfo.slice(0,80):''));lastErrInfo='';break}}}).observe(el,{childList:true,characterData:true,subtree:true})});
 document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('#helpList a');if(a&&/Problema no app/.test(a.textContent||''))logErr('toque em Problema no app',lastFile?'último arquivo: '+lastFile:'')},true);
 window.addEventListener('error',e=>logErr('erro do app',(e.message||'')+' '+(e.lineno||'')));
 window.addEventListener('unhandledrejection',e=>logErr('erro do app',String((e.reason&&e.reason.message)||e.reason||'').slice(0,200)));
